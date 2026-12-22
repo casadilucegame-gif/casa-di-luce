@@ -94,6 +94,10 @@ body {
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
+	<link rel="manifest" href="manifest.webmanifest">
+		<meta name="theme-color" content="#0d211c">
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-capable" content="yes">
 	</head>
 	<body>
 		<canvas id="canvas">
@@ -107,12 +111,69 @@ body {
 		<div id="status">
 			<img id="status-splash" class="show-image--true fullsize--false use-filter--true" src="index.png" alt="">
 			<progress id="status-progress"></progress>
+			<div id="casa-loading"></div>
 			<div id="status-notice"></div>
 		</div>
 
+		<style id="casa-loading-style">
+/* keep the logo clear of the bar and the text below it */
+#status-splash { bottom: 118px; max-height: calc(100% - 118px); }
+#status-progress { bottom: 96px; }
+#casa-loading { position: absolute; left: 0; right: 0; bottom: 6px; z-index: 2; text-align: center; color: #f7ebcf; font: 600 15px/1.5 'Noto Sans', 'Droid Sans', Arial, sans-serif; text-shadow: 0 1px 3px #000, 0 0 8px #000; padding: 0 12px; }
+#casa-loading button { font: inherit; margin-top: 4px; padding: 4px 22px; color: #1a1305; background: #d9b87b; border: 0; border-radius: 999px; text-shadow: none; }
+</style>
+<script id="casa-loading-script">
+(function () {
+	const box = document.getElementById('casa-loading');
+	const size = 107;
+	const fa = (number) => number.toLocaleString('fa-IR');
+	const english = document.createElement('div');
+	const persian = document.createElement('div');
+	persian.dir = 'rtl';
+	const reload = document.createElement('button');
+	reload.type = 'button';
+	reload.textContent = 'Reload · دوباره';
+	reload.hidden = true;
+	reload.addEventListener('click', () => window.location.reload());
+	box.append(english, persian, reload);
+	let percent = 0;
+	let changed = Date.now();
+	let last = 0;
+	function show(en, faText, stuck) {
+		english.textContent = en;
+		persian.textContent = faText;
+		reload.hidden = !stuck;
+	}
+	function draw() {
+		const quiet = (Date.now() - changed) / 1000;
+		if (percent >= 100) {
+			if (quiet > 90) { show('Still starting. If nothing happens, close other apps and reload.', 'هنوز در حال اجراست. اگر خبری نشد، برنامه‌های دیگر را ببندید و دوباره بزنید.', true); }
+			else { show('Download complete. Starting the game, please wait…', 'دانلود تمام شد. بازی در حال اجراست، کمی صبر کنید…', false); }
+		} else if (quiet > 25) {
+			show('Download stopped at ' + percent + '%. Check your internet and reload.', 'دانلود روی ' + fa(percent) + '٪ متوقف شده. اینترنت را بررسی کنید و دوباره بزنید.', true);
+		} else {
+			show('Downloading ' + percent + '% · first time about ' + size + ' MB', 'در حال دانلود ' + fa(percent) + '٪ · بار اول حدود ' + fa(size) + ' مگابایت', false);
+		}
+	}
+	window.casaProgress = function (current, total) {
+		if (!(current > 0 && total > 0) || current === last) { return; }
+		last = current;
+		changed = Date.now();
+		percent = Math.min(100, Math.floor(current / total * 100));
+		draw();
+	};
+	draw();
+	const timer = setInterval(() => {
+		const notice = document.getElementById('status-notice');
+		if (!box.isConnected) { clearInterval(timer); return; }
+		box.hidden = !!notice && notice.style.display === 'block';
+		draw();
+	}, 1000);
+})();
+</script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":97382800,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":97383088,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -202,6 +263,7 @@ const engine = new Engine(GODOT_CONFIG);
 		setStatusMode('progress');
 		engine.startGame({
 			'onProgress': function (current, total) {
+				window.casaProgress(current, total);
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
 					statusProgress.max = total;
@@ -225,6 +287,9 @@ const engine = new Engine(GODOT_CONFIG);
 	new MutationObserver(keepTitle).observe(titleNode, { childList: true, characterData: true, subtree: true });
 	keepTitle();
 	if (!(matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1)) { return; }
+	/* Opened from the home-screen icon it is already full screen; asking again would only show the notice. */
+	/* Read once at load: this query also matches after our own full-screen request. */
+	if (matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) { return; }
 	let busy = false;
 	async function go() {
 		if (busy || document.fullscreenElement) { return; }
