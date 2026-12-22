@@ -112,7 +112,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":97366340,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":97366420,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -216,6 +216,27 @@ const engine = new Engine(GODOT_CONFIG);
 	}
 }());
 		</script>
+	<script id="casa-fullscreen">
+/* Phones: the first tap switches to full screen and locks landscape (hides the browser bar, no need to rotate the phone). */
+(function () {
+	/* The engine rewrites the tab title with the project name; keep the real game name. */
+	const titleNode = document.querySelector('title');
+	const keepTitle = () => { if (document.title !== 'Casa di Luce') { document.title = 'Casa di Luce'; } };
+	new MutationObserver(keepTitle).observe(titleNode, { childList: true, characterData: true, subtree: true });
+	keepTitle();
+	if (!(matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1)) { return; }
+	let busy = false;
+	async function go() {
+		if (busy || document.fullscreenElement) { return; }
+		busy = true;
+		try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
+		try { await screen.orientation.lock('landscape'); } catch (e) {}
+		busy = false;
+	}
+	document.addEventListener('touchend', go, { capture: true, passive: true });
+	document.addEventListener('click', go, { capture: true, passive: true });
+})();
+</script>
 	</body>
 </html>
 
