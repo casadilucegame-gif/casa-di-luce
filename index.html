@@ -125,7 +125,7 @@ body {
 <script id="casa-loading-script">
 (function () {
 	const box = document.getElementById('casa-loading');
-	const size = 107;
+	const size = 123;
 	const line = document.createElement('div');
 	const reload = document.createElement('button');
 	reload.type = 'button';
@@ -167,9 +167,53 @@ body {
 	}, 1000);
 })();
 </script>
+		<script id="casa-pack">
+/* GitHub refuses files over 100 MB, so the game pack is uploaded in parts. The engine still sees one download. */
+(function () {
+	const parts = ["index.part1.pck?v=6c02023f5084", "index.part2.pck?v=6c02023f5084", "index.part3.pck?v=6c02023f5084"];
+	const size = 113060156;
+	const plainFetch = window.fetch.bind(window);
+	async function part(url) {
+		for (let attempt = 1; ; attempt++) {
+			try {
+				const response = await plainFetch(url);
+				if (!response.ok) { throw new Error('Failed loading ' + url); }
+				return response;
+			} catch (err) {
+				if (attempt >= 4) { throw err; }
+				await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
+			}
+		}
+	}
+	window.fetch = async function (input, init) {
+		if (input !== 'index.pck') { return plainFetch(input, init); }
+		let reader = (await part(parts[0])).body.getReader();
+		let next = 1;
+		let received = 0;
+		return new Response(new ReadableStream({
+			async pull(controller) {
+				for (;;) {
+					const { done, value } = await reader.read();
+					if (!done) {
+						received += value.length;
+						controller.enqueue(value);
+						return;
+					}
+					if (next === parts.length) {
+						if (received !== size) { throw new Error('The game files do not match. Please reload.'); }
+						controller.close();
+						return;
+					}
+					reader = (await part(parts[next++])).body.getReader();
+				}
+			},
+		}), { headers: { 'Content-Type': 'application/octet-stream' } });
+	};
+}());
+</script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":97394392,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":113060156,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
