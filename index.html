@@ -125,7 +125,7 @@ body {
 <script id="casa-loading-script">
 (function () {
 	const box = document.getElementById('casa-loading');
-	const size = 144;
+	const size = 166;
 	const line = document.createElement('div');
 	const reload = document.createElement('button');
 	reload.type = 'button';
@@ -170,8 +170,8 @@ body {
 		<script id="casa-pack">
 /* GitHub refuses files over 100 MB, so the game pack is uploaded in parts. The engine still sees one download. */
 (function () {
-	const parts = ["index.part1.pck?v=9ed18a1c9af6", "index.part2.pck?v=9ed18a1c9af6", "index.part3.pck?v=9ed18a1c9af6", "index.part4.pck?v=9ed18a1c9af6"];
-	const size = 133814672;
+	const parts = ["index.part1.pck?v=f3915bb787ca", "index.part2.pck?v=f3915bb787ca", "index.part3.pck?v=f3915bb787ca", "index.part4.pck?v=f3915bb787ca"];
+	const size = 156129372;
 	const plainFetch = window.fetch.bind(window);
 	async function part(url) {
 		for (let attempt = 1; ; attempt++) {
@@ -213,7 +213,7 @@ body {
 </script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":133814672,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":156129372,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
