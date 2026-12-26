@@ -2,7 +2,7 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
 		<meta name="description" content="Casa di Luce - learn languages by finding hidden objects">
 		<title>Casa di Luce</title>
 		<style>
@@ -125,7 +125,7 @@ body {
 <script id="casa-loading-script">
 (function () {
 	const box = document.getElementById('casa-loading');
-	const size = 166;
+	const size = 181;
 	const line = document.createElement('div');
 	const reload = document.createElement('button');
 	reload.type = 'button';
@@ -170,8 +170,8 @@ body {
 		<script id="casa-pack">
 /* GitHub refuses files over 100 MB, so the game pack is uploaded in parts. The engine still sees one download. */
 (function () {
-	const parts = ["index.part1.pck?v=f3915bb787ca", "index.part2.pck?v=f3915bb787ca", "index.part3.pck?v=f3915bb787ca", "index.part4.pck?v=f3915bb787ca"];
-	const size = 156129372;
+	const parts = ["index.part1.pck?v=562c5c9b6f72", "index.part2.pck?v=562c5c9b6f72", "index.part3.pck?v=562c5c9b6f72", "index.part4.pck?v=562c5c9b6f72", "index.part5.pck?v=562c5c9b6f72"];
+	const size = 171194696;
 	const plainFetch = window.fetch.bind(window);
 	async function part(url) {
 		for (let attempt = 1; ; attempt++) {
@@ -213,7 +213,7 @@ body {
 </script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":156129372,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":171194696,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -340,6 +340,59 @@ const engine = new Engine(GODOT_CONFIG);
 	}
 	document.addEventListener('touchend', go, { capture: true, passive: true });
 	document.addEventListener('click', go, { capture: true, passive: true });
+})();
+</script>
+	<script id="casa-speech">
+/* Words are read by the browser. An iPhone with the Ring/Silent switch on mutes them unless the page is
+   playing media: ask for the "playback" audio session and run a silent clip while the word is said. */
+(function () {
+	const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+	let clip = null, unlocked = false, speaking = false, turn = 0, timer = 0;
+	function session(type) { try { if (navigator.audioSession) { navigator.audioSession.type = type; } } catch (e) {} }
+	function element() {
+		if (clip) { return clip; }
+		const samples = 4000, wav = new DataView(new ArrayBuffer(44 + samples * 2));
+		const text = (at, value) => { for (let i = 0; i < value.length; i++) { wav.setUint8(at + i, value.charCodeAt(i)); } };
+		text(0, 'RIFF'); wav.setUint32(4, 36 + samples * 2, true); text(8, 'WAVEfmt ');
+		wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+		wav.setUint32(24, 8000, true); wav.setUint32(28, 16000, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true);
+		text(36, 'data'); wav.setUint32(40, samples * 2, true);
+		clip = new Audio(URL.createObjectURL(new Blob([wav.buffer], { type: 'audio/wav' })));
+		clip.loop = true;
+		clip.setAttribute('playsinline', '');
+		return clip;
+	}
+	/* Safari lets a clip play later only if it was first started by a finger. "ambient" keeps the player's music going. */
+	function unlock() {
+		if (unlocked || speaking) { return; }
+		session('ambient');
+		const sound = element();
+		sound.play().then(function () { unlocked = true; if (!speaking) { sound.pause(); session('auto'); } }).catch(function () {});
+	}
+	if (apple) {
+		document.addEventListener('touchend', unlock, { capture: true, passive: true });
+		document.addEventListener('click', unlock, { capture: true, passive: true });
+	}
+	window.casaSay = function (word, lang) {
+		if (!('speechSynthesis' in window)) { return; }
+		const speech = new SpeechSynthesisUtterance(word);
+		speech.lang = lang;
+		speech.rate = 0.85;
+		speechSynthesis.cancel();
+		if (apple) {
+			const mine = ++turn;
+			const sound = element();
+			const done = function () { if (mine !== turn) { return; } speaking = false; sound.pause(); session('auto'); };
+			speaking = true;
+			session('playback');
+			sound.play().catch(function () {});
+			speech.onend = done;
+			speech.onerror = done;
+			clearTimeout(timer);
+			timer = setTimeout(done, 6000);
+		}
+		speechSynthesis.speak(speech);
+	};
 })();
 </script>
 	</body>
