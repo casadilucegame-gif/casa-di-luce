@@ -125,7 +125,7 @@ body {
 <script id="casa-loading-script">
 (function () {
 	const box = document.getElementById('casa-loading');
-	const size = 181;
+	const size = 186;
 	const line = document.createElement('div');
 	const reload = document.createElement('button');
 	reload.type = 'button';
@@ -170,8 +170,8 @@ body {
 		<script id="casa-pack">
 /* GitHub refuses files over 100 MB, so the game pack is uploaded in parts. The engine still sees one download. */
 (function () {
-	const parts = ["index.part1.pck?v=17edd1bc5adc", "index.part2.pck?v=17edd1bc5adc", "index.part3.pck?v=17edd1bc5adc", "index.part4.pck?v=17edd1bc5adc", "index.part5.pck?v=17edd1bc5adc"];
-	const size = 171409396;
+	const parts = ["index.part1.pck?v=88485e675a31", "index.part2.pck?v=88485e675a31", "index.part3.pck?v=88485e675a31", "index.part4.pck?v=88485e675a31", "index.part5.pck?v=88485e675a31"];
+	const size = 175496124;
 	const plainFetch = window.fetch.bind(window);
 	async function part(url) {
 		for (let attempt = 1; ; attempt++) {
@@ -213,7 +213,7 @@ body {
 </script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":171409396,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":175496124,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -373,6 +373,16 @@ const engine = new Engine(GODOT_CONFIG);
 		document.addEventListener('touchend', unlock, { capture: true, passive: true });
 		document.addEventListener('click', unlock, { capture: true, passive: true });
 	}
+	/* Before the game plays a recorded word: the same trick, for as long as the word lasts. */
+	window.casaLoud = function (seconds) {
+		if (!apple) { return; }
+		const mine = ++turn, sound = element();
+		speaking = true;
+		session('playback');
+		sound.play().catch(function () {});
+		clearTimeout(timer);
+		timer = setTimeout(function () { if (mine !== turn) { return; } speaking = false; sound.pause(); session('auto'); }, seconds * 1000);
+	};
 	window.casaSay = function (word, lang) {
 		if (!('speechSynthesis' in window)) { return false; }
 		/* The list can still be empty just after loading: then simply try. */
